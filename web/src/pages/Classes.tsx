@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, type ClassDetail, type Member, type Page, type SchoolClass, type Slot, type Student } from "../api";
 import { useMe } from "../App";
-import { Button, Card, ErrorText, Label, Loading, Pager, field, td, th } from "../components/ui";
+import { Button, Card, ErrorText, Label, Loading, Pager, field, fieldBase, td, th } from "../components/ui";
 import { WEEKDAYS, baht, hhmm } from "../format";
 
 const slotText = (s: Slot) => `${WEEKDAYS[s.weekday]} ${hhmm(s.start_time)}–${hhmm(s.end_time)}`;
@@ -123,11 +123,11 @@ function NewClass() {
           <span className="text-sm font-medium text-slate-700">Weekly schedule (Bangkok time)</span>
           {f.slots.map((s, i) => (
             <div key={i} className="flex flex-wrap items-center gap-2">
-              <select aria-label="Day" className={`${field} w-28`} value={s.weekday} onChange={(e) => setSlot(i, { weekday: Number(e.target.value) })}>
+              <select aria-label="Day" className={`${fieldBase} w-28`} value={s.weekday} onChange={(e) => setSlot(i, { weekday: Number(e.target.value) })}>
                 {WEEKDAYS.map((d, n) => <option key={d} value={n}>{d}</option>)}
               </select>
-              <input aria-label="Start" type="time" className={`${field} w-32`} value={s.start_time} onChange={(e) => setSlot(i, { start_time: e.target.value })} />
-              <input aria-label="End" type="time" className={`${field} w-32`} value={s.end_time} onChange={(e) => setSlot(i, { end_time: e.target.value })} />
+              <input aria-label="Start" type="time" className={`${fieldBase} w-32`} value={s.start_time} onChange={(e) => setSlot(i, { start_time: e.target.value })} />
+              <input aria-label="End" type="time" className={`${fieldBase} w-32`} value={s.end_time} onChange={(e) => setSlot(i, { end_time: e.target.value })} />
               <Button type="button" variant="secondary" onClick={() => setF({ ...f, slots: f.slots.filter((_, j) => j !== i) })}>
                 Remove
               </Button>

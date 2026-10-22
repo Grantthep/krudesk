@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { api, ApiError, type Me } from "./api";
 import Layout from "./components/Layout";
@@ -16,6 +16,18 @@ import { StudentDetail, Students } from "./pages/Students";
 
 export function useMe() {
   return useQuery({ queryKey: ["me"], queryFn: () => api<Me>("/auth/me") });
+}
+
+/** Call after login, logout or switching school. */
+export function useSessionChanged() {
+  const qc = useQueryClient();
+  return async (me?: Me) => {
+    // Drop every cached query from the previous user/school, but keep the "me" query object
+    // itself: App is subscribed to it, so it must be updated in place (qc.clear() would orphan it).
+    qc.removeQueries({ predicate: (q) => q.queryKey[0] !== "me" });
+    if (me) qc.setQueryData(["me"], me);
+    else await qc.resetQueries({ queryKey: ["me"] }); // refetch -> 401 -> login page
+  };
 }
 
 export default function App() {

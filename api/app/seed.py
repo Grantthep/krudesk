@@ -6,8 +6,11 @@ The test suite uses the same function, so the demo data is also the test fixture
 
 import random
 import secrets
+import struct
+import zlib
 from dataclasses import dataclass, field
 from datetime import date, time, timedelta
+from functools import cache
 from pathlib import Path
 from uuid import UUID, uuid4
 
@@ -37,11 +40,44 @@ from app.security import hash_password, hash_token, utcnow
 
 DEMO_PASSWORD = "demo1234"
 
-# A 1x1 PNG, used as the demo payment slip.
-TINY_PNG = bytes.fromhex(
-    "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489"
-    "0000000d49444154789c6360f8cfc000000301010018dd8db40000000049454e44ae426082"
-)
+
+@cache
+def demo_slip_png(width: int = 240, height: int = 360) -> bytes:
+    """A slip-looking placeholder image (green bank header, grey 'text' lines), stdlib only."""
+    green, grey, dark = (21, 128, 61), (203, 213, 225), (51, 65, 85)
+    # (top, left, right, height, colour)
+    bars = [
+        (80, 30, 210, 10, grey),
+        (100, 30, 150, 10, grey),
+        (140, 30, 120, 8, grey),
+        (156, 30, 190, 14, dark),
+        (200, 30, 210, 8, grey),
+        (216, 30, 170, 8, grey),
+        (260, 60, 180, 22, dark),
+        (310, 30, 210, 8, grey),
+    ]
+    rows = []
+    for y in range(height):
+        row = bytearray([0])  # PNG filter type 0 for this scanline
+        for x in range(width):
+            rgb = green if y < 50 else (255, 255, 255)
+            for top, left, right, h, colour in bars:
+                if top <= y < top + h and left <= x < right:
+                    rgb = colour
+            row += bytes(rgb)
+        rows.append(bytes(row))
+
+    def chunk(tag: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data))
+
+    header = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)  # 8-bit RGB
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", header)
+        + chunk(b"IDAT", zlib.compress(b"".join(rows)))
+        + chunk(b"IEND", b"")
+    )
+
 
 SCHOOLS = [
     {
@@ -237,7 +273,7 @@ def seed_school(db: Session, spec: dict, password_hash: str, today: date) -> See
                 relative = Path(str(school.tenant_id)) / f"{uuid4()}.png"
                 target = Path(settings.upload_dir) / relative
                 target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes(TINY_PNG)
+                target.write_bytes(demo_slip_png())
                 transition(db, parent, inv, "upload_slip")
                 db.add(
                     PaymentSlip(

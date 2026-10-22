@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, type Member, type Page, type Student } from "../api";
 import { useMe } from "../App";
-import { Button, Card, ErrorText, Label, Loading, Pager, StatusBadge, field, td, th } from "../components/ui";
+import { Button, Card, ErrorText, Label, Loading, Pager, StatusBadge, field, fieldBase, td, th } from "../components/ui";
 import { addDays, dayLabel, todayBkk } from "../format";
 
 function useParents(enabled: boolean) {
@@ -33,7 +33,7 @@ export function Students() {
             <input
               aria-label="Search students"
               placeholder="Search…"
-              className={`${field} w-48`}
+              className={`${fieldBase} w-48`}
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);

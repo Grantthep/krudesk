@@ -1,7 +1,7 @@
-import { useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { api, type Me, type Role } from "../api";
+import { useSessionChanged } from "../App";
 
 // The UI only hides links; the API enforces every permission on its own.
 const NAV: Record<Role, [string, string][]> = {
@@ -28,22 +28,20 @@ const NAV: Record<Role, [string, string][]> = {
 };
 
 export default function Layout({ me, children }: { me: Me; children: ReactNode }) {
-  const qc = useQueryClient();
+  const sessionChanged = useSessionChanged();
   const navigate = useNavigate();
   const school = me.active_school;
 
   async function switchSchool(id: string) {
-    await api("/auth/switch-school", { body: { school_id: id } });
-    qc.clear(); // every cached query belonged to the previous school
+    const updated = await api<Me>("/auth/switch-school", { body: { school_id: id } });
     navigate("/");
-    await qc.invalidateQueries();
+    await sessionChanged(updated); // every other cached query belonged to the previous school
   }
 
   async function logout() {
     await api("/auth/logout", { method: "POST" });
-    qc.clear();
     navigate("/login");
-    await qc.invalidateQueries();
+    await sessionChanged();
   }
 
   return (

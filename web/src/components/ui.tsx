@@ -1,8 +1,10 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import type { InvoiceStatus, Page } from "../api";
 
-export const field =
-  "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500";
+/** Input styling without a width; use with an explicit width class like w-32. */
+export const fieldBase =
+  "rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500";
+export const field = `w-full ${fieldBase}`;
 
 const variants = {
   primary: "bg-indigo-600 text-white hover:bg-indigo-700",

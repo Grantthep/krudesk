@@ -44,3 +44,5 @@ known-third-party = ["alembic"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Upstream: Starlette's TestClient now nudges toward the newer `httpx2` package; plain httpx works.
+filterwarnings = ["ignore:Using `httpx` with `starlette.testclient` is deprecated"]

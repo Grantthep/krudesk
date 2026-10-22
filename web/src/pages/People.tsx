@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, type Invite, type Member, type Page, type Role } from "../api";
 import { useMe } from "../App";
-import { Button, Card, ErrorText, Label, Loading, Pager, field, td, th } from "../components/ui";
+import { Button, Card, ErrorText, Label, Loading, Pager, field, fieldBase, td, th } from "../components/ui";
 import { dateTimeBkk } from "../format";
 
 export function People() {
@@ -82,7 +82,7 @@ function InviteForm() {
     <Card title="Invite a teacher or parent">
       <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); invite.mutate(); }}>
         <Label text="Email">
-          <input type="email" required className={`${field} w-64`} value={email} onChange={(e) => setEmail(e.target.value)} />
+          <input type="email" required className={`${fieldBase} w-64`} value={email} onChange={(e) => setEmail(e.target.value)} />
         </Label>
         <Label text="Role">
           <select className={field} value={role} onChange={(e) => setRole(e.target.value as Role)}>

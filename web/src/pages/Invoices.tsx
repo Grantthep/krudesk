@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, type Invoice, type InvoiceDetail, type InvoiceStatus, type Page } from "../api";
 import { useMe } from "../App";
-import { Button, Card, ErrorText, Label, Loading, Pager, StatusBadge, field, td, th } from "../components/ui";
+import { Button, Card, ErrorText, Label, Loading, Pager, StatusBadge, field, fieldBase, td, th } from "../components/ui";
 import { baht, dateTimeBkk, monthLabel, todayBkk } from "../format";
 
 const FILTERS: (InvoiceStatus | "")[] = ["", "draft", "sent", "slip_uploaded", "overdue", "paid"];
@@ -23,7 +23,7 @@ export function Invoices() {
       <Card
         title="Invoices"
         actions={
-          <select aria-label="Status filter" className={`${field} w-44`} value={status} onChange={(e) => { setStatus(e.target.value as InvoiceStatus); setOffset(0); }}>
+          <select aria-label="Status filter" className={`${fieldBase} w-44`} value={status} onChange={(e) => { setStatus(e.target.value as InvoiceStatus); setOffset(0); }}>
             {FILTERS.map((f) => <option key={f} value={f}>{f ? f.replace("_", " ") : "All statuses"}</option>)}
           </select>
         }

@@ -1,7 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, type Me } from "../api";
+import { useSessionChanged } from "../App";
 import { Button, Card, ErrorText, Label, Loading, field } from "../components/ui";
 
 const DEMO_ACCOUNTS: [string, string][] = [
@@ -13,11 +14,10 @@ const DEMO_ACCOUNTS: [string, string][] = [
 ];
 
 function useLoggedIn() {
-  const qc = useQueryClient();
+  const sessionChanged = useSessionChanged();
   const navigate = useNavigate();
   return (me: Me) => {
-    qc.clear();
-    qc.setQueryData(["me"], me);
+    sessionChanged(me);
     navigate("/");
   };
 }
@@ -48,10 +48,10 @@ export function Login() {
     <Shell title="Log in">
       <form onSubmit={submit} className="space-y-3">
         <Label text="Email">
-          <input className={field} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          <input className={field} type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         </Label>
         <Label text="Password">
-          <input className={field} type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+          <input className={field} type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
         </Label>
         <ErrorText error={login.error} />
         <Button className="w-full" disabled={login.isPending}>
@@ -120,10 +120,10 @@ export function Signup() {
           <input className={field} required value={form.full_name} onChange={set("full_name")} />
         </Label>
         <Label text="Email">
-          <input className={field} type="email" required value={form.email} onChange={set("email")} />
+          <input className={field} type="email" autoComplete="email" required value={form.email} onChange={set("email")} />
         </Label>
         <Label text="Password (8+ characters)">
-          <input className={field} type="password" required minLength={8} value={form.password} onChange={set("password")} />
+          <input className={field} type="password" autoComplete="new-password" required minLength={8} value={form.password} onChange={set("password")} />
         </Label>
         <Label text="PromptPay ID (optional: mobile or tax ID)">
           <input className={field} value={form.promptpay_id} onChange={set("promptpay_id")} />
@@ -186,7 +186,7 @@ export function AcceptInvite() {
           </Label>
         )}
         <Label text={inv.has_account ? "Your password" : "Choose a password (8+ characters)"}>
-          <input className={field} type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
+          <input className={field} type="password" autoComplete={inv.has_account ? "current-password" : "new-password"} required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
         </Label>
         <ErrorText error={accept.error} />
         <Button className="w-full" disabled={accept.isPending}>
