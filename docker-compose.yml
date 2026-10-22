@@ -1,0 +1,48 @@
+# Local development: `docker compose up`, then open http://localhost:5173
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: krudesk # table owner; runs migrations
+      POSTGRES_PASSWORD: krudesk
+      POSTGRES_DB: krudesk
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U krudesk"]
+      interval: 2s
+      retries: 30
+
+  api:
+    build: ./api
+    environment:
+      # The app connects as krudesk_app (created by the first migration): no superuser, no BYPASSRLS.
+      DATABASE_URL: postgresql+psycopg://krudesk_app:krudesk_app@db:5432/krudesk
+      MIGRATION_DATABASE_URL: postgresql+psycopg://krudesk:krudesk@db:5432/krudesk
+      UPLOAD_DIR: /data/uploads
+    command: >
+      sh -c "alembic upgrade head && python -m app.seed &&
+             uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+    ports: ["8000:8000"]
+    volumes:
+      - ./api:/app
+      - uploads:/data/uploads
+    depends_on:
+      db: { condition: service_healthy }
+
+  web:
+    image: node:22-alpine
+    working_dir: /web
+    command: sh -c "npm ci && npm run dev -- --host 0.0.0.0"
+    environment:
+      VITE_API_PROXY: http://api:8000
+    ports: ["5173:5173"]
+    volumes:
+      - ./web:/web
+      - web_node_modules:/web/node_modules
+    depends_on: [api]
+
+volumes:
+  pgdata:
+  uploads:
+  web_node_modules:

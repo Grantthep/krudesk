@@ -1,0 +1,16 @@
+# local portable Postgres (see README "Running without Docker")
+.devdb/
+
+# python
+api/.venv/
+api/.env
+api/uploads/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# node
+web/node_modules/
+web/dist/
+*.tsbuildinfo

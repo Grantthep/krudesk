@@ -1,0 +1,8 @@
+.git
+.devdb
+api/.venv
+api/.env
+api/uploads
+**/__pycache__
+web/node_modules
+web/dist
