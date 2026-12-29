@@ -11,7 +11,6 @@ import zlib
 from dataclasses import dataclass, field
 from datetime import date, time, timedelta
 from functools import cache
-from pathlib import Path
 from uuid import UUID, uuid4
 
 from sqlalchemy import select
@@ -270,16 +269,12 @@ def seed_school(db: Session, spec: dict, password_hash: str, today: date) -> See
                         StudentParent.student_id == inv.student_id
                     )
                 )
-                relative = Path(str(school.tenant_id)) / f"{uuid4()}.png"
-                target = Path(settings.upload_dir) / relative
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes(demo_slip_png())
                 transition(db, parent, inv, "upload_slip")
                 db.add(
                     PaymentSlip(
                         invoice_id=inv.id,
                         uploaded_by=parent,
-                        file_path=relative.as_posix(),
+                        image=demo_slip_png(),
                         content_type="image/png",
                     )
                 )

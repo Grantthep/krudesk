@@ -14,9 +14,9 @@ COPY api/ ./
 RUN pip install --no-cache-dir .
 COPY --from=web /web/dist /app/static
 ENV STATIC_DIR=/app/static \
-    UPLOAD_DIR=/data/uploads \
     COOKIE_SECURE=true
 EXPOSE 8000
 # --proxy-headers: behind the platform's load balancer, take the client IP from
 # X-Forwarded-For so login rate limiting is per real client.
-CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips='*'"]
+# SEED_DEMO=true loads the demo schools on start (skipped if they already exist).
+CMD ["sh", "-c", "alembic upgrade head && if [ \"$SEED_DEMO\" = true ]; then python -m app.seed; fi && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips='*'"]

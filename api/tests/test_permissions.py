@@ -1,5 +1,7 @@
 """Role rules inside one school. Visible-but-forbidden -> 403; not visible to you -> 404."""
 
+from datetime import timedelta
+
 from conftest import NIDA, OWNER_A, PLOY, SOMCHAI, TOM, last_session_day
 
 from app.schedule import today_bkk
@@ -56,7 +58,7 @@ def test_parent_sees_only_own_invoices_and_schedule(world, login):
     assert nida.get(f"/api/v1/invoices/{tom_invoice}").status_code == 404
 
     today = today_bkk()
-    sessions = nida.get(f"/api/v1/schedule?from={today}&to={today.replace(day=28)}").json()
+    sessions = nida.get(f"/api/v1/schedule?from={today}&to={today + timedelta(days=28)}").json()
     for s in sessions:
         assert {st["nickname"] for st in s["students"]} <= {"Pai", "Krit"}
 

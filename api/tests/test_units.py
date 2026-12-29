@@ -3,7 +3,9 @@
 from datetime import UTC, date, datetime
 
 import pytest
+from sqlalchemy.engine import make_url
 
+from app.config import Settings
 from app.invoicing import display_status
 from app.models import Invoice
 from app.promptpay import build_payload, crc16, normalize_id
@@ -65,3 +67,17 @@ def test_display_status():
     assert display_status(inv, today=date(2026, 10, 11)) == "overdue"
     inv.status = "slip_uploaded"  # parent paid; waiting for review is not overdue
     assert display_status(inv, today=date(2026, 10, 11)) == "slip_uploaded"
+
+
+def test_database_urls_from_one_host_string():
+    s = Settings(
+        _env_file=None,
+        database_url="",
+        migration_database_url="postgresql://owner:pw@db.example.com/krudesk?sslmode=require",
+        app_db_password="a/b+c=",
+    )
+    assert s.migration_database_url.startswith("postgresql+psycopg://owner:pw@")
+    app = make_url(s.database_url)
+    assert (app.username, app.password) == ("krudesk_app", "a/b+c=")
+    assert (app.host, app.database) == ("db.example.com", "krudesk")
+    assert app.query["sslmode"] == "require"

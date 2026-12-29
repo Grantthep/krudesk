@@ -1,6 +1,5 @@
 """Tests run against real PostgreSQL (RLS doesn't exist in SQLite), in a separate database."""
 
-import tempfile
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -18,7 +17,6 @@ settings.migration_database_url = (
     .set(database=TEST_DB)
     .render_as_string(hide_password=False)
 )
-settings.upload_dir = tempfile.mkdtemp(prefix="krudesk-uploads-")
 
 import pytest
 from alembic import command

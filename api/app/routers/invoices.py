@@ -1,15 +1,13 @@
 from datetime import date, datetime
-from pathlib import Path
 from typing import Literal
-from uuid import UUID, uuid4
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy import Select, select
 from sqlalchemy.orm import Session
 
-from app.config import settings
 from app.deps import Ctx, Page, PageParams, page_params, require
 from app.errors import AppError, not_found
 from app.invoicing import display_status, generate_invoices, transition
@@ -22,8 +20,8 @@ router = APIRouter(prefix="/invoices", tags=["invoices"])
 MAX_SLIP_BYTES = 5 * 1024 * 1024
 # Detect the type from the file's first bytes, never from the client's Content-Type header.
 IMAGE_SIGNATURES = {
-    b"\x89PNG\r\n\x1a\n": ("image/png", "png"),
-    b"\xff\xd8\xff": ("image/jpeg", "jpg"),
+    b"\x89PNG\r\n\x1a\n": "image/png",
+    b"\xff\xd8\xff": "image/jpeg",
 }
 
 StatusFilter = Literal["draft", "sent", "slip_uploaded", "paid", "overdue"]
@@ -193,22 +191,16 @@ def upload_slip(invoice_id: UUID, file: UploadFile, ctx: Ctx = Depends(require("
     data = file.file.read(MAX_SLIP_BYTES + 1)
     if len(data) > MAX_SLIP_BYTES:
         raise AppError(413, "file_too_large", "Slip images must be 5 MB or smaller")
-    kind = next((v for sig, v in IMAGE_SIGNATURES.items() if data.startswith(sig)), None)
-    if not kind:
+    content_type = next((v for sig, v in IMAGE_SIGNATURES.items() if data.startswith(sig)), None)
+    if not content_type:
         raise AppError(415, "unsupported_file", "Upload a JPEG or PNG image of the slip")
 
     transition(ctx.db, ctx.user.id, invoice, "upload_slip")
-    content_type, ext = kind
-    relative = Path(str(ctx.tenant_id)) / f"{uuid4()}.{ext}"
-    # shortcut: local disk storage; move to S3/R2 when running more than one server
-    target = Path(settings.upload_dir) / relative
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_bytes(data)
     ctx.db.add(
         PaymentSlip(
             invoice_id=invoice.id,
             uploaded_by=ctx.user.id,
-            file_path=relative.as_posix(),
+            image=data,
             content_type=content_type,
         )
     )
@@ -216,7 +208,7 @@ def upload_slip(invoice_id: UUID, file: UploadFile, ctx: Ctx = Depends(require("
     return to_detail(ctx.db, invoice, name)
 
 
-@router.get("/{invoice_id}/slip", response_class=FileResponse)
+@router.get("/{invoice_id}/slip", response_class=Response)
 def download_slip(invoice_id: UUID, ctx: Ctx = Depends(require("owner", "parent"))):
     """Slips are served through this check, never as public static files."""
     invoice, _ = get_visible_invoice(ctx, invoice_id)
@@ -226,6 +218,6 @@ def download_slip(invoice_id: UUID, ctx: Ctx = Depends(require("owner", "parent"
         .order_by(PaymentSlip.uploaded_at.desc())
         .limit(1)
     )
-    if not slip:
+    if not slip or slip.image is None:
         raise not_found("Slip")
-    return FileResponse(Path(settings.upload_dir) / slip.file_path, media_type=slip.content_type)
+    return Response(slip.image, media_type=slip.content_type)

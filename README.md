@@ -7,6 +7,8 @@ uploading their bank slip.
 Every school's data is isolated by **PostgreSQL Row-Level Security**, so even a query that
 forgets its `WHERE tenant_id = …` cannot return another school's rows. The test suite proves it.
 
+**Live:** https://krudesk.onrender.com (free hosting: the first visit can take up to a minute)
+
 **Stack:** FastAPI · SQLAlchemy 2 · Alembic · Pydantic v2 · PostgreSQL 16 · React · TypeScript ·
 Vite · Tailwind · TanStack Query · pytest · Vitest · Docker Compose · GitHub Actions
 
@@ -14,7 +16,7 @@ Vite · Tailwind · TanStack Query · pytest · Vitest · Docker Compose · GitH
 
 ## Try it (demo logins)
 
-Run it locally (below). The seed creates two schools. Every password is **`demo1234`**, and the
+Use the live site above, or run it locally (below). The seed creates two schools. Every password is **`demo1234`**, and the
 login page has one-click buttons for each account.
 
 | Account | Role | What to try |
@@ -40,7 +42,6 @@ flowchart LR
     end
 
     S -->|"connects as krudesk_app<br/>(no superuser, no BYPASSRLS)"| P[(PostgreSQL 16<br/>RLS policy on every school table)]
-    A --> F[(Slip images<br/>local volume)]
 ```
 
 In development, Vite proxies `/api` to FastAPI. In production one container serves both
@@ -263,26 +264,28 @@ Lists take `?limit=` (max 200) and `?offset=` and return `{ items, total, limit,
 
 ---
 
-## Deploying (Render example)
+## Deploying (Neon + Render, free tiers)
 
-The root `Dockerfile` builds the React app and serves it from FastAPI as one service.
+The root `Dockerfile` builds the React app and serves it from FastAPI, so there is one service
+and one link. `render.yaml` describes it.
 
-1. Create a **PostgreSQL 16** database on Render.
-2. Create the restricted app role yourself, because managed databases often don't let the
-   migration create roles. Connect with the provided admin URL and run:
-   ```sql
-   CREATE ROLE krudesk_app LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD '<strong password>';
-   ```
-   (The migration skips role creation when the role already exists.)
-3. Create a **Web Service** from this repo using the root `Dockerfile`, with these environment
-   variables:
-   - `MIGRATION_DATABASE_URL` = the admin connection string, as `postgresql+psycopg://…`
-   - `DATABASE_URL` = the same host and database, but user `krudesk_app` and its password
-   - `PUBLIC_URL` = `https://<your-service>.onrender.com`
-4. Add a persistent disk mounted at `/data` for slip uploads, or move uploads to S3/R2 (see
-   below).
-5. Deploy. Migrations run on start. To load demo data, run `python -m app.seed` once from the
-   service shell.
+1. **Database (Neon).** Create a project at [neon.com](https://neon.com) in the Singapore region
+   and copy the connection string (`postgresql://…?sslmode=require`).
+2. **App (Render).** On [render.com](https://render.com): **New → Blueprint**, pick this repo, and
+   paste the Neon string as `MIGRATION_DATABASE_URL`.
+
+On start the container runs the migrations, which create the restricted `krudesk_app` role with
+the password Render generated (`APP_DB_PASSWORD`). The app then logs in as that role, never as the
+owner. Set `DATABASE_URL` only if you want to create the role yourself.
+
+Things to know:
+
+- On Render's free plan the service sleeps after 15 minutes without traffic, and the next visit
+  takes up to a minute to load.
+- `SEED_DEMO=true` loads the two demo schools, whose password is public. Remove it, and the demo
+  schools, before a real school signs up.
+- Changing `APP_DB_PASSWORD` later doesn't change the role's password in the database. Run
+  `ALTER ROLE krudesk_app PASSWORD '…'` as well.
 
 `COOKIE_SECURE=true` is already set in the image, so the session cookie is sent only over HTTPS.
 
@@ -302,7 +305,7 @@ api/
     promptpay.py     EMVCo payload + CRC16
     schedule.py      Bangkok time helpers
     seed.py          demo data (also the test fixture)
-  alembic/versions/0001_initial.py   schema, RLS policies, roles, grants
+  alembic/versions/  0001 schema, RLS policies, roles, grants; 0002 slip images
   tests/             isolation, permissions, auth, attendance, invoices, unit
 web/src/
   api.ts             fetch wrapper + response types
@@ -315,7 +318,8 @@ web/src/
 ## Known limitations / next steps
 
 - Invite emails are logged instead of sent (plug in an email provider).
-- Slips are stored on local disk. Use object storage (S3/R2) before running more than one server.
+- Slip images are stored in Postgres, which is simple and covered by RLS. Move them to object
+  storage (S3/R2) if they start to fill the database.
 - No class cancellations, make-up lessons, discounts or proration yet.
 - Rate limiting is per email + IP only. A per-IP limit across emails would also slow password
   spraying.

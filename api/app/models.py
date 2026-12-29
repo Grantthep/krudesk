@@ -8,7 +8,7 @@ import uuid
 from datetime import date, datetime, time
 from typing import Any
 
-from sqlalchemy import BigInteger, func, text
+from sqlalchemy import BigInteger, LargeBinary, func, text
 from sqlalchemy.dialects.postgresql import CITEXT, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -177,7 +177,8 @@ class PaymentSlip(TenantMixin, Base):
     id: Mapped[uuid.UUID] = uuid_pk()
     invoice_id: Mapped[uuid.UUID]
     uploaded_by: Mapped[uuid.UUID | None]
-    file_path: Mapped[str]
+    # Deferred: only the download endpoint loads the bytes, never the invoice lists.
+    image: Mapped[bytes | None] = mapped_column(LargeBinary, deferred=True)
     content_type: Mapped[str]
     uploaded_at: Mapped[datetime] = created()
 

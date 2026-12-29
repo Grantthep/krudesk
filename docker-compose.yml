@@ -19,14 +19,12 @@ services:
       # The app connects as krudesk_app (created by the first migration): no superuser, no BYPASSRLS.
       DATABASE_URL: postgresql+psycopg://krudesk_app:krudesk_app@db:5432/krudesk
       MIGRATION_DATABASE_URL: postgresql+psycopg://krudesk:krudesk@db:5432/krudesk
-      UPLOAD_DIR: /data/uploads
     command: >
       sh -c "alembic upgrade head && python -m app.seed &&
              uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
     ports: ["8000:8000"]
     volumes:
       - ./api:/app
-      - uploads:/data/uploads
     depends_on:
       db: { condition: service_healthy }
 
@@ -44,5 +42,4 @@ services:
 
 volumes:
   pgdata:
-  uploads:
   web_node_modules:
